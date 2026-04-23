@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>素材采集与智能混剪工作流方案</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        body { font-family: 'Noto Sans SC', 'Inter', sans-serif; }
+        .glass { background: rgba(255,255,255,0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.3); }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .gradient-bg-2 { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .gradient-bg-3 { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .gradient-bg-4 { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .tab-active { border-bottom: 3px solid #667eea; color: #667eea; font-weight: 600; }
+        .tab-inactive { color: #9ca3af; }
+        .tab-inactive:hover { color: #6b7280; }
+        .flow-arrow { position: relative; }
+        .flow-arrow::after {
+            content: '▼';
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #9ca3af;
+            font-size: 12px;
+        }
+        .mermaid { background: transparent !important; }
+        .mermaid svg { max-width: 100%; height: auto; }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .animate-pulse-slow { animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+
+        .tech-badge {
+            background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+            color: #4338ca;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            display: inline-block;
+            margin: 2px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <!-- Header -->
+    <header class="gradient-bg text-white sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold">素材采集与智能混剪工作流</h1>
+                    <p class="text-white/70 text-sm">Material Hub & Auto-Edit Engine</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="scrollToSection('architecture')" class="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-medium transition">整体架构</button>
+                <button onclick="scrollToSection('material')" class="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-medium transition">素材库</button>
+                <button onclick="scrollToSection('workflow')" class="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-medium transition">混剪工作流</button>
+                <button onclick="scrollToSection('deploy')" class="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-medium transition">部署方案</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-8 space-y-12">
+
+        <!-- Overview Cards -->
+        <section class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="glass rounded-2xl p-6 card-hover border-l-4 border-indigo-500">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-indigo-600 font-semibold text-sm">素材采集</span>
+                    <div class="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                    </div>
+                </div>
+                <p class="text-2xl font-bold text-slate-800">自动采集</p>
+                <p class="text-slate-500 text-sm mt-1">抖音/B站/快手多平台</p>
+            </div>
+            <div class="glass rounded-2xl p-6 card-hover border-l-4 border-pink-500">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-pink-600 font-semibold text-sm">素材管理</span>
+                    <div class="w-8 h-8 bg-pink-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-4 h-4 text-pink-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
+                    </div>
+                </div>
+                <p class="text-2xl font-bold text-slate-800">在线素材库</p>
+                <p class="text-slate-500 text-sm mt-1">多人协作 + 全文检索</p>
+            </div>
+            <div class="glass rounded-2xl p-6 card-hover border-l-4 border-cyan-500">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-cyan-600 font-semibold text-sm">智能混剪</span>
+                    <div class="w-8 h-8 bg-cyan-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-4 h-4 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                </div>
+                <p class="text-2xl font-bold text-slate-800">自动化剪辑</p>
+                <p class="text-slate-500 text-sm mt-1">FFmpeg + AI编排</p>
+            </div>
+            <div class="glass rounded-2xl p-6 card-hover border-l-4 border-emerald-500">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-emerald-600 font-semibold text-sm">输出成品</span>
+                    <div class="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                </div>
+                <p class="text-2xl font-bold text-slate-800">批量生成</p>
+                <p class="text-slate-500 text-sm mt-1">N个15秒广告视频</p>
+            </div>
+        </section>
+
+        <!-- Architecture Section -->
+        <section id="architecture" class="scroll-mt-20">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-1 h-8 gradient-bg rounded-full"></div>
+                <h2 class="text-2xl font-bold text-slate-800">一、整体系统架构</h2>
+            </div>
+
+            <div class="glass rounded-2xl p-8 shadow-lg">
+                <div class="mermaid">
+graph TB
+    subgraph Frontend["🎨 前端应用层"]
+        F1["素材库 Web 端<br/>React + Ant Design"]
+        F2["剪辑工作台<br/>时间线编辑"]
+        F3["任务监控面板<br/>实时渲染进度"]
+    end
+
+    subgraph API["⚙️ 服务端 API 层"]
+        A1["FastAPI<br/>异步高性能"]
+        A2["素材管理服务"]
+        A3["剪辑编排引擎"]
+        A4["Celery 任务队列"]
+    end
+
+    subgraph Data["💾 数据存储层"]
+        D1[("PostgreSQL<br/>元数据 + 标签")]
+        D2[("MinIO<br/>对象存储")]
+        D3[("Redis<br/>缓存/队列")]
+        D4[("Elasticsearch<br/>全文检索")]
+    end
+
+    subgraph Process["🔧 采集处理层"]
+        P1["yt-dlp 采集器<br/>抖音/B站/快手"]
+        P2["FFmpeg 处理器<br/>转码/缩略图/压缩"]
+        P3["TTS 语音合成<br/>配音生成"]
+    end
+
+    F1 --> A1
+    F2 --> A1
+    F3 --> A1
+    A1 --> A2
+    A1 --> A3
+    A3 --> A4
+    A2 --> D1
+    A2 --> D2
+    A2 --> D4
+    A4 --> D3
+    A4 --> P1
+    A4 --> P2
+    A3 --> P2
+    A3 --> P3
+    P1 --> D2
+    P2 --> D2
+    D1 --> D4
+                </div>
+            </div>
+
+            <!-- Tech Stack -->
+            <div class="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+                    <h4 class="font-semibold text-slate-700 mb-3 flex items-center gap-2">
+                        <span class="w-2 h-2 bg-indigo-500 rounded-full"></span>前端技术栈
+                    </h4>
+                    <div class="flex flex-wrap gap-1">
+                        <span class="tech-badge">React 18</span>
+                        <span class="tech-badge">Ant Design</span>
+                        <span class="tech-badge">Video.js</span>
+                        <span class="tech-badge">Tailwind CSS</span>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+                    <h4 class="font-semibold text-slate-700 mb-3 flex items-center gap-2">
+                        <span class="w-2 h-2 bg-pink-500 rounded-full"></span>后端技术栈
+                    </h4>
+                    <div class="flex flex-wrap gap-1">
+                        <span class="tech-badge">FastAPI</span>
+                        <span class="tech-badge">Python 3.11</span>
+                        <span class="tech-badge">Celery</span>
+                        <span class="tech-badge">SQLAlchemy</span>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+                    <h4 class="font-semibold text-slate-700 mb-3 flex items-center gap-2">
+                        <span class="w-2 h-2 bg-cyan-500 rounded-full"></span>数据存储
+                    </h4>
+                    <div class="flex flex-wrap gap-1">
+                        <span class="tech-badge">PostgreSQL 15</span>
+                        <span class="tech-badge">MinIO</span>
+                        <span class="tech-badge">Redis 7</span>
+                        <span class="tech-badge">Elasticsearch</span>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+                    <h4 class="font-semibold text-slate-700 mb-3 flex items-center gap-2">
+                        <span class="w-2 h-2 bg-emerald-500 rounded-full"></span>处理工具
+                    </h4>
+                    <div class="flex flex-wrap gap-1">
+                        <span class="tech-badge">FFmpeg</span>
+                        <span class="tech-badge">yt-dlp</span>
+                        <span class="tech-badge">OpenAI TTS</span>
+                        <span class="tech-badge">Whisper</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Material Hub Section -->
+        <section id="material" class="scroll-mt-20">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-1 h-8 gradient-bg-2 rounded-full"></div>
+                <h2 class="text-2xl font-bold text-slate-800">二、素材库系统（Material Hub）</h2>
+            </div>
+
+            <!-- Data Flow -->
+            <div class="glass rounded-2xl p-8 shadow-lg mb-6">
+                <h3 class="text-lg font-semibold mb-6 text-slate-700">📥 素材采集流程</h3>
+                <div class="mermaid">
+graph LR
+    A["输入关键词<br/>如：奶茶"] --> B["yt-dlp 搜索<br/>抖音/B站/快手"]
+    B --> C{"下载视频"}
+    C --> D["FFmpeg 处理<br/>转码/缩略图"]
+    D --> E["上传 MinIO<br/>对象存储"]
+    E --> F["写入 PostgreSQL<br/>元数据"]
+    F --> G["同步 Elasticsearch<br/>全文索引"]
+    G --> H["✅ 素材入库完成<br/>可搜索下载"]
+
+    style A fill:#e0e7ff,stroke:#4338ca,stroke-width:2px
+    style H fill:#d1fae5,stroke:#059669,stroke-width:2px
+                </div>
+            </div>
+
+            <!-- UI Mockup -->
+            <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-200">
+                <div class="bg-slate-800 text-white px-6 py-3 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="flex gap-1.5">
+                            <div class="w-3 h-3 rounded-full bg-red-400"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-400"></div>
+                            <div class="w-3 h-3 rounded-full bg-green-400"></div>
+                        </div>
+                        <span class="text-sm font-medium">素材库管理系统</span>
+                    </div>
+                    <div class="flex items-center gap-4 text-sm text-slate-300">
+                        <span>👤 设计部 - 张三</span>
+                        <span>🟢 在线</span>
+                    </div>
+                </div>
+
+                <!-- Toolbar -->
+                <div class="border-b border-slate-100 px-6 py-4 flex items-center gap-4 bg-slate-50">
+                    <div class="flex-1 relative">
+                        <svg class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" placeholder="搜索素材关键词..." class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <select class="px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none">
+                        <option>全部分类</option>
+                        <option>美食</option>
+                        <option>美妆</option>
+                        <option>数码</option>
+                    </select>
+                    <select class="px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none">
+                        <option>全部平台</option>
+                        <option>抖音</option>
+                        <option>B站</option>
+                        <option>快手</option>
+                    </select>
+                    <button class="px-4 py-2.5 gradient-bg text-white rounded-lg text-sm font-medium flex items-center gap-2 hover:opacity-90 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                        上传素材
+                    </button>
+                </div>
+
+                <!-- Grid -->
+                <div class="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Card 1 -->
+                    <div class="group rounded-xl border border-slate-200 overflow-hidden hover:shadow-lg transition-all cursor-pointer bg-white">
+                        <div class="relative aspect-video bg-slate-900 flex items-center justify-center">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                            <div class="w-12 h-12 rounded-full bg-white/20 backdrop-blur flex items-center justify-center group-hover:scale-110 transition">
+                                <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+                            </div>
+                            <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-0.5 rounded">00:15</span>
+                            <span class="absolute top-2 left-2 bg-indigo-500 text-white text-xs px-2 py-0.5 rounded-full">抖音</span>
+                        </div>
+                        <div class="p-3">
+                            <h4 class="font-medium text-slate-800 text-sm truncate">奶茶制作全过程，丝滑浓郁</h4>
+                            <div class="flex items-center gap-2 mt-2">
+                                <span class="text-xs text-slate-500">⏱ 15s</span>
+                                <span class="text-xs text-slate-500">📐 1080p</span>
+                            </div>
+                            <div class="flex flex-wrap gap-1 mt-2">
+                                <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">#奶茶</span>
+                                <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">#制作</span>
+                            </div>
+                            <div class="flex gap-2 mt-3">
+                                <button class="flex-1 py-1.5 text-xs bg-indigo-50 text-indigo-600 rounded font-medium hover:bg-indigo-100 transition">下载</button>
+                                <button class="flex-1 py-1.5 text-xs bg-slate-50 text-slate-600 rounded font-medium hover:bg-slate-100 transition">预览</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 2 -->
+                    <div class="group rounded-xl border border-slate-200 overflow-hidden hover:shadow-lg transition-all cursor-pointer bg-white">
+                        <div class="relative aspect-video bg-slate-900 flex items-center justify-center">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                            <div class="w-12 h-12 rounded-full bg-white/20 backdrop-blur flex items-center justify-center group-hover:scale-110 transition">
+                                <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+                            </div>
+                            <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-0.5 rounded">00:32</span>
+                            <span class="absolute top-2 left-2 bg-pink-500 text-white text-xs px-2 py-0.5 rounded-full">B站</span>
+                        </div>
+                        <div class="p-3">
+                            <h4 class="font-medium text-slate-800 text-sm truncate">网红奶茶店探店vlog</h4>
+                            <div class="flex items-center gap-2 mt-2">
+                                <span class="text-xs text-slate-500">⏱ 32s</span>
+                                <span class="text-xs text-slate-500">📐 1080p</span>
+                            </div>
+                            <div class="flex flex-wrap gap-1 mt-2">
+                                <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">#探店</span>
+                                <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">#vlog</span>
+                            </div>
+                            <div class="flex gap-2 mt-3">
+                                <button class="flex-1 py-1.5 text-xs bg-indigo-50 text-indigo-600 rounded font-medium hover:bg-indigo-100 transition">下载</button>
+                                <button class="flex-1 py-1.5 text-xs bg-slate-50 text-slate-600 rounded font-medium hover:bg-slate-100 transition">预览</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="group rounded-xl border border-slate-200 overflow-hidden hover:shadow-lg transition-all cursor-pointer bg-white">
+                        <div class="relative aspect-video bg-slate-900 flex items-center justify-center">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                            <div class="w-12 h-12 rounded-full bg-white/20 backdrop-blur flex items-center justify-center group-hover:scale-110 transition">
+                                <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+                            </div>
+                            <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-0.5 rounded">00:08</span>
+                            <span class="absolute top-2 left-2 bg-orange-500 text-white text-xs px-2 py-0.5 rounded-full">快手</span>
+                        </div>
+                        <div class="p-3">
+                            <h4 class="font-medium text-slate-800 text-sm truncate">奶茶测评：哪款最好喝</h4>
+                            <div class="flex items-center gap-2 mt-2">
+                                <span class="text-xs text-slate-500">⏱ 8s</span>
+                                <span class="text-xs text-slate-500">📐 720p</span>
+                            </div>
+                            <div class="flex flex-wrap gap-1 mt-2">
+                                <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">#测评</span>
+                            </div>
+                            <div class="flex gap-2 mt-3">
+                                <button class="flex-1 py-1.5 text-xs bg-indigo-50 text-indigo-600 rounded font-medium hover:bg-indigo-100 transition">下载</button>
+                                <button class="flex-1 py-1.5 text-xs bg-slate-50 text-slate-600 rounded font-medium hover:bg-slate-100 transition">预览</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 4 -->
+                    <div class="group rounded-xl border border-slate-200 overflow-hidden hover:shadow-lg transition-all cursor-pointer bg-white">
+                        <div class="relative aspect-video bg-slate-900 flex items-center justify-center">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                            <div class="w-12 h-12 rounded-full bg-white/20 backdrop-blur flex items-center justify-center group-hover:scale-110 transition">
+                                <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+                            </div>
+                            <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-0.5 rounded">00:45</span>
+                            <span class="absolute top-2 left-2 bg-indigo-500 text-white text-xs px-2 py-0.5 rounded-full">抖音</span>
+                        </div>
+                        <div class="p-3">
+                            <h4 class="font-medium text-slate-800 text-sm truncate">品牌奶茶广告大片</h4>
+                            <div class="flex items-center gap-2 mt-2">
+                                <span class="text-xs text-slate-500">⏱ 45s</span>
+                                <span class="text-xs text-slate-500">📐 4K</span>
+                            </div>
+                            <div class="flex flex-wrap gap-1 mt-2">
+                                <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">#广告</span>
+                                <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">#品牌</span>
+                            </div>
+                            <div class="flex gap-2 mt-3">
+                                <button class="flex-1 py-1.5 text-xs bg-indigo-50 text-indigo-600 rounded font-medium hover:bg-indigo-100 transition">下载</button>
+                                <button class="flex-1 py-1.5 text-xs bg-slate-50 text-slate-600 rounded font-medium hover:bg-slate-100 transition">预览</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Auto-Edit Workflow Section -->
+        <section id="workflow" class="scroll-mt-20">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-1 h-8 gradient-bg-3 rounded-full"></div>
+                <h2 class="text-2xl font-bold text-slate-800">三、自动化混剪工作流</h2>
+            </div>
+
+            <!-- Workflow Diagram -->
+            <div class="glass rounded-2xl p-8 shadow-lg mb-6">
+                <h3 class="text-lg font-semibold mb-6 text-slate-700">🔄 混剪处理流程</h3>
+                <div class="mermaid">
+graph TB
+    Start["设计同学选择主题<br/>如：奶茶"] --> Step1["1️⃣ 素材检索<br/>ES查询：keywords含'奶茶'<br/>时长<30s + 高清"]
+    Step1 --> Step2["2️⃣ 智能编排<br/>节奏分析 + 内容去重<br/>生成剪辑时间线 EDL"]
+    Step2 --> Step3["3️⃣ 文案生成<br/>AI生成广告文案<br/>TTS合成配音"]
+    Step3 --> Step4["4️⃣ 视频合成<br/>FFmpeg拼接 + 字幕压制<br/>BGM混音 + 转场效果"]
+    Step4 --> Step5["5️⃣ 质量检查<br/>检测黑屏/静音/分辨率<br/>自动质检通过"]
+    Step5 --> Step6["6️⃣ 批量输出<br/>N个15秒广告视频<br/>不同BGM/字幕版本"]
+    Step6 --> End["✅ 成品入库<br/>可投放使用"]
+
+    Step4 -.->|渲染失败| Retry["重新编排<br/>更换素材组合"]
+    Retry --> Step4
+
+    style Start fill:#e0e7ff,stroke:#4338ca,stroke-width:2px
+    style End fill:#d1fae5,stroke:#059669,stroke-width:2px
+    style Step4 fill:#fef3c7,stroke:#d97706,stroke-width:2px
+                </div>
+            </div>
+
+            <!-- Editor Workbench Mockup -->
+            <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-200">
+                <div class="bg-slate-800 text-white px-6 py-3 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="flex gap-1.5">
+                            <div class="w-3 h-3 rounded-full bg-red-400"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-400"></div>
+                            <div class="w-3 h-3 rounded-full bg-green-400"></div>
+                        </div>
+                        <span class="text-sm font-medium">智能混剪工作台</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs bg-white/20 px-3 py-1 rounded-full">项目：奶茶广告_batch_0424</span>
+                    </div>
+                </div>
+
+                <div class="flex h-[600px]">
+                    <!-- Left Panel: Preview -->
+                    <div class="flex-1 border-r border-slate-200 flex flex-col">
+                        <!-- Preview Window -->
+                        <div class="flex-1 bg-slate-900 flex items-center justify-center relative">
+                            <div class="text-center text-white">
+                                <div class="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-4">
+                                    <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+                                </div>
+                                <p class="text-lg font-medium">预览窗口</p>
+                                <p class="text-slate-400 text-sm mt-1">点击渲染后查看效果</p>
+                            </div>
+                            <!-- Subtitle overlay mock -->
+                            <div class="absolute bottom-16 left-1/2 -translate-x-1/2 bg-black/70 px-4 py-2 rounded-lg">
+                                <p class="text-white text-center font-medium">"这杯奶茶，丝滑浓郁，一口就爱上"</p>
+                            </div>
+                            <!-- Progress -->
+                            <div class="absolute bottom-0 left-0 right-0 h-1 bg-slate-700">
+                                <div class="h-full gradient-bg-3 w-3/5"></div>
+                            </div>
+                            <span class="absolute bottom-2 right-4 text-white/70 text-xs">00:09.2 / 00:15.0</span>
+                        </div>
+
+                        <!-- Timeline -->
+                        <div class="h-48 bg-slate-50 border-t border-slate-200 p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-sm font-semibold text-slate-700">时间线编辑</span>
+                                <div class="flex gap-2">
+                                    <button class="text-xs px-3 py-1 bg-white border border-slate-200 rounded hover:bg-slate-50">撤销</button>
+                                    <button class="text-xs px-3 py-1 bg-white border border-slate-200 rounded hover:bg-slate-50">重做</button>
+                                </div>
+                            </div>
+                            <div class="relative h-24 bg-white rounded-lg border border-slate-200 overflow-hidden">
+                                <!-- Time markers -->
+                                <div class="absolute top-0 left-0 right-0 h-6 bg-slate-100 border-b border-slate-200 flex text-xs text-slate-500">
+                                    <span class="w-16 text-center border-r border-slate-200">0s</span>
+                                    <span class="w-16 text-center border-r border-slate-200">3s</span>
+                                    <span class="w-16 text-center border-r border-slate-200">6s</span>
+                                    <span class="w-16 text-center border-r border-slate-200">9s</span>
+                                    <span class="w-16 text-center border-r border-slate-200">12s</span>
+                                    <span class="w-16 text-center">15s</span>
+                                </div>
+                                <!-- Tracks -->
+                                <div class="absolute top-8 left-0 right-0 h-8 flex items-center px-1 gap-1">
+                                    <div class="h-6 bg-indigo-400 rounded text-white text-xs flex items-center px-2 flex-shrink-0" style="width: 80px;">奶茶制作</div>
+                                    <div class="h-6 bg-pink-400 rounded text-white text-xs flex items-center px-2 flex-shrink-0" style="width: 60px;">探店</div>
+                                    <div class="h-6 bg-cyan-400 rounded text-white text-xs flex items-center px-2 flex-shrink-0" style="width: 100px;">广告</div>
+                                    <div class="h-6 bg-emerald-400 rounded text-white text-xs flex items-center px-2 flex-shrink-0" style="width: 60px;">vlog</div>
+                                </div>
+                                <div class="absolute top-16 left-0 right-0 h-8 flex items-center px-1 gap-1">
+                                    <div class="h-4 bg-orange-300 rounded text-white text-xs flex items-center px-2" style="width: 300px;">🎵 BGM: 轻快流行</div>
+                                </div>
+                                <!-- Playhead -->
+                                <div class="absolute top-0 bottom-0 w-0.5 bg-red-500 left-[200px]">
+                                    <div class="w-3 h-3 bg-red-500 -ml-1.5 rounded-full"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Panel: Controls -->
+                    <div class="w-80 bg-slate-50 border-l border-slate-200 flex flex-col">
+                        <!-- Theme Settings -->
+                        <div class="p-4 border-b border-slate-200">
+                            <h4 class="text-sm font-semibold text-slate-700 mb-3">🎯 主题配置</h4>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="text-xs text-slate-500 block mb-1">主题关键词</label>
+                                    <input type="text" value="奶茶" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="text-xs text-slate-500 block mb-1">视频风格</label>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        <button class="py-2 text-xs bg-indigo-500 text-white rounded-lg font-medium">快节奏</button>
+                                        <button class="py-2 text-xs bg-white border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50">温情</button>
+                                        <button class="py-2 text-xs bg-white border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50">搞笑</button>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="text-xs text-slate-500 block mb-1">时长</label>
+                                        <select class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm">
+                                            <option>15秒</option>
+                                            <option>30秒</option>
+                                            <option>60秒</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="text-xs text-slate-500 block mb-1">生成数量</label>
+                                        <select class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm">
+                                            <option>5个</option>
+                                            <option>10个</option>
+                                            <option>20个</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Material Pool -->
+                        <div class="flex-1 p-4 border-b border-slate-200 overflow-y-auto">
+                            <div class="flex items-center justify-between mb-3">
+                                <h4 class="text-sm font-semibold text-slate-700">📁 素材池 (32个)</h4>
+                                <span class="text-xs text-indigo-600 cursor-pointer">全选</span>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-3 p-2 bg-white rounded-lg border border-slate-200">
+                                    <input type="checkbox" checked class="w-4 h-4 text-indigo-600 rounded">
+                                    <div class="w-10 h-10 bg-slate-200 rounded-lg flex-shrink-0"></div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs font-medium text-slate-700 truncate">奶茶制作_01.mp4</p>
+                                        <p class="text-xs text-slate-400">⏱ 15s · 1080p</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3 p-2 bg-white rounded-lg border border-slate-200">
+                                    <input type="checkbox" checked class="w-4 h-4 text-indigo-600 rounded">
+                                    <div class="w-10 h-10 bg-slate-200 rounded-lg flex-shrink-0"></div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs font-medium text-slate-700 truncate">奶茶探店_03.mp4</p>
+                                        <p class="text-xs text-slate-400">⏱ 32s · 1080p</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3 p-2 bg-white rounded-lg border border-slate-200">
+                                    <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                                    <div class="w-10 h-10 bg-slate-200 rounded-lg flex-shrink-0"></div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs font-medium text-slate-700 truncate">奶茶测评_02.mp4</p>
+                                        <p class="text-xs text-slate-400">⏱ 8s · 720p</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3 p-2 bg-white rounded-lg border border-slate-200">
+                                    <input type="checkbox" checked class="w-4 h-4 text-indigo-600 rounded">
+                                    <div class="w-10 h-10 bg-slate-200 rounded-lg flex-shrink-0"></div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs font-medium text-slate-700 truncate">奶茶广告_05.mp4</p>
+                                        <p class="text-xs text-slate-400">⏱ 45s · 4K</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Audio & Subtitle -->
+                        <div class="p-4 border-b border-slate-200">
+                            <h4 class="text-sm font-semibold text-slate-700 mb-3">🎵 音频 & 字幕</h4>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="text-xs text-slate-500 block mb-1">配音文案</label>
+                                    <textarea class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs h-16 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500">这杯奶茶，丝滑浓郁，一口就爱上...</textarea>
+                                    <button class="text-xs text-indigo-600 mt-1 hover:underline">🔄 AI重新生成</button>
+                                </div>
+                                <div>
+                                    <label class="text-xs text-slate-500 block mb-1">背景音乐</label>
+                                    <select class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm">
+                                        <option>🎵 轻快流行</option>
+                                        <option>🎵 温馨治愈</option>
+                                        <option>🎵 动感电子</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-xs text-slate-500 block mb-1">字幕样式</label>
+                                    <select class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm">
+                                        <option>现代简约</option>
+                                        <option>抖音风格</option>
+                                        <option>电影感</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Button -->
+                        <div class="p-4">
+                            <button class="w-full py-3 gradient-bg text-white rounded-xl font-semibold text-sm hover:opacity-90 transition flex items-center justify-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                开始渲染 5 个视频
+                            </button>
+                            <p class="text-xs text-slate-400 text-center mt-2">预计耗时 3-5 分钟</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Deploy Section -->
+        <section id="deploy" class="scroll-mt-20">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-1 h-8 gradient-bg-4 rounded-full"></div>
+                <h2 class="text-2xl font-bold text-slate-800">四、部署架构</h2>
+            </div>
+
+            <div class="glass rounded-2xl p-8 shadow-lg">
+                <div class="mermaid">
+graph TB
+    subgraph Docker["🐳 Docker Compose 部署架构"]
+        subgraph Network["内部网络"]
+            Nginx["Nginx<br/>反向代理"]
+
+            subgraph App["应用服务"]
+                FE["Frontend<br/>React<br/>Port: 3000"]
+                API["FastAPI<br/>Port: 8000"]
+                CeleryW["Celery Worker<br/>视频渲染"]
+                CeleryB["Celery Beat<br/>定时采集"]
+            end
+
+            subgraph DataLayer["数据层"]
+                PG[("PostgreSQL 15<br/>Port: 5432")]
+                MinIO[("MinIO<br/>Port: 9000/9001")]
+                ES[("Elasticsearch<br/>Port: 9200")]
+                Redis[("Redis 7<br/>Port: 6379")]
+            end
+        end
+    end
+
+    User["👤 用户"] --> Nginx
+    Nginx --> FE
+    Nginx --> API
+    FE --> API
+    API --> PG
+    API --> MinIO
+    API --> ES
+    API --> Redis
+    CeleryW --> Redis
+    CeleryB --> Redis
+    CeleryW --> MinIO
+    CeleryW --> PG
+
+    style Nginx fill:#fef3c7,stroke:#d97706,stroke-width:2px
+    style CeleryW fill:#dbeafe,stroke:#2563eb,stroke-width:2px
+                </div>
+            </div>
+
+            <!-- Implementation Roadmap -->
+            <div class="mt-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-20 h-20 bg-indigo-100 rounded-full -mr-10 -mt-10"></div>
+                    <div class="relative">
+                        <div class="w-10 h-10 gradient-bg rounded-lg flex items-center justify-center text-white font-bold mb-3">1</div>
+                        <h4 class="font-semibold text-slate-800 mb-2">基础素材库</h4>
+                        <p class="text-sm text-slate-500">MinIO + PostgreSQL 搭建，支持上传/下载/预览</p>
+                        <span class="text-xs text-indigo-600 font-medium mt-3 block">⏱ 2周</span>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-20 h-20 bg-pink-100 rounded-full -mr-10 -mt-10"></div>
+                    <div class="relative">
+                        <div class="w-10 h-10 gradient-bg-2 rounded-lg flex items-center justify-center text-white font-bold mb-3">2</div>
+                        <h4 class="font-semibold text-slate-800 mb-2">自动化采集</h4>
+                        <p class="text-sm text-slate-500">yt-dlp采集脚本 + Celery定时任务调度</p>
+                        <span class="text-xs text-pink-600 font-medium mt-3 block">⏱ 2周</span>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-20 h-20 bg-cyan-100 rounded-full -mr-10 -mt-10"></div>
+                    <div class="relative">
+                        <div class="w-10 h-10 gradient-bg-3 rounded-lg flex items-center justify-center text-white font-bold mb-3">3</div>
+                        <h4 class="font-semibold text-slate-800 mb-2">混剪引擎</h4>
+                        <p class="text-sm text-slate-500">FFmpeg渲染管道 + 智能编排 + 字幕配音合成</p>
+                        <span class="text-xs text-cyan-600 font-medium mt-3 block">⏱ 3周</span>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-20 h-20 bg-emerald-100 rounded-full -mr-10 -mt-10"></div>
+                    <div class="relative">
+                        <div class="w-10 h-10 gradient-bg-4 rounded-lg flex items-center justify-center text-white font-bold mb-3">4</div>
+                        <h4 class="font-semibold text-slate-800 mb-2">优化迭代</h4>
+                        <p class="text-sm text-slate-500">GPU加速 + 镜头去重 + A/B测试效果追踪</p>
+                        <span class="text-xs text-emerald-600 font-medium mt-3 block">⏱ 1周</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Model -->
+        <section>
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-1 h-8 bg-gradient-to-b from-purple-500 to-pink-500 rounded-full"></div>
+                <h2 class="text-2xl font-bold text-slate-800">五、核心数据模型</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-200">
+                    <div class="bg-slate-800 text-white px-6 py-3">
+                        <h3 class="font-semibold text-sm">📋 Material 素材表</h3>
+                    </div>
+                    <div class="p-4 overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="text-xs text-slate-500 uppercase bg-slate-50">
+                                <tr><th class="px-3 py-2 text-left">字段</th><th class="px-3 py-2 text-left">类型</th><th class="px-3 py-2 text-left">说明</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr><td class="px-3 py-2 font-mono text-indigo-600">id</td><td class="px-3 py-2 text-slate-600">UUID</td><td class="px-3 py-2 text-slate-500">唯一标识</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-indigo-600">title</td><td class="px-3 py-2 text-slate-600">VARCHAR</td><td class="px-3 py-2 text-slate-500">标题</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-indigo-600">source_url</td><td class="px-3 py-2 text-slate-600">TEXT</td><td class="px-3 py-2 text-slate-500">原始链接</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-indigo-600">source_platform</td><td class="px-3 py-2 text-slate-600">ENUM</td><td class="px-3 py-2 text-slate-500">来源平台</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-indigo-600">keywords</td><td class="px-3 py-2 text-slate-600">JSONB</td><td class="px-3 py-2 text-slate-500">关键词标签</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-indigo-600">category</td><td class="px-3 py-2 text-slate-600">VARCHAR</td><td class="px-3 py-2 text-slate-500">分类</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-indigo-600">file_path</td><td class="px-3 py-2 text-slate-600">VARCHAR</td><td class="px-3 py-2 text-slate-500">MinIO路径</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-indigo-600">duration</td><td class="px-3 py-2 text-slate-600">FLOAT</td><td class="px-3 py-2 text-slate-500">时长(秒)</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-indigo-600">resolution</td><td class="px-3 py-2 text-slate-600">VARCHAR</td><td class="px-3 py-2 text-slate-500">分辨率</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-indigo-600">status</td><td class="px-3 py-2 text-slate-600">ENUM</td><td class="px-3 py-2 text-slate-500">状态</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-200">
+                    <div class="bg-slate-800 text-white px-6 py-3">
+                        <h3 class="font-semibold text-sm">🎬 Project 剪辑项目表</h3>
+                    </div>
+                    <div class="p-4 overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="text-xs text-slate-500 uppercase bg-slate-50">
+                                <tr><th class="px-3 py-2 text-left">字段</th><th class="px-3 py-2 text-left">类型</th><th class="px-3 py-2 text-left">说明</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr><td class="px-3 py-2 font-mono text-pink-600">id</td><td class="px-3 py-2 text-slate-600">UUID</td><td class="px-3 py-2 text-slate-500">唯一标识</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-pink-600">theme</td><td class="px-3 py-2 text-slate-600">VARCHAR</td><td class="px-3 py-2 text-slate-500">主题</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-pink-600">style</td><td class="px-3 py-2 text-slate-600">ENUM</td><td class="px-3 py-2 text-slate-500">风格</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-pink-600">target_duration</td><td class="px-3 py-2 text-slate-600">INT</td><td class="px-3 py-2 text-slate-500">目标时长</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-pink-600">output_count</td><td class="px-3 py-2 text-slate-600">INT</td><td class="px-3 py-2 text-slate-500">输出数量</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-pink-600">timeline</td><td class="px-3 py-2 text-slate-600">JSONB</td><td class="px-3 py-2 text-slate-500">剪辑时间线</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-pink-600">script</td><td class="px-3 py-2 text-slate-600">TEXT</td><td class="px-3 py-2 text-slate-500">配音文案</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-pink-600">status</td><td class="px-3 py-2 text-slate-600">ENUM</td><td class="px-3 py-2 text-slate-500">任务状态</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-pink-600">output_urls</td><td class="px-3 py-2 text-slate-600">JSONB</td><td class="px-3 py-2 text-slate-500">成品链接</td></tr>
+                                <tr><td class="px-3 py-2 font-mono text-pink-600">created_by</td><td class="px-3 py-2 text-slate-600">UUID</td><td class="px-3 py-2 text-slate-500">创建者</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center py-8 text-slate-400 text-sm">
+            <p>素材采集与智能混剪工作流方案 | 技术架构设计</p>
+        </footer>
+
+    </main>
+
+    <script>
+        // Initialize Mermaid
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'default',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            },
+            themeCSS: `
+                .node rect, .node circle, .node polygon {
+                    rx: 8px;
+                    ry: 8px;
+                }
+                .edgeLabel {
+                    background-color: white;
+                    padding: 4px;
+                }
+            `
+        });
+
+        // Smooth scroll
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Add intersection observer for animations
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('animate-fade-in');
+                }
+            });
+        });
+
+        document.querySelectorAll('section').forEach(section => {
+            observer.observe(section);
+        });
+    </script>
+</body>
+</html>
